@@ -111,6 +111,8 @@ class FastTemperaturePoller:
                 time_str = current.get("time", "")
                 try:
                     obs_time = datetime.fromisoformat(time_str.replace("Z", "+00:00"))
+                    if obs_time.tzinfo is None:
+                        obs_time = obs_time.replace(tzinfo=timezone.utc)
                 except (ValueError, AttributeError):
                     obs_time = datetime.now(timezone.utc)
                 readings.append(FastReading(
@@ -165,6 +167,11 @@ class FastTemperaturePoller:
         for r in results:
             if isinstance(r, list):
                 all_readings.extend(r)
+
+        # Ensure all datetimes are tz-aware before comparing
+        for reading in all_readings:
+            if reading.obs_time.tzinfo is None:
+                reading.obs_time = reading.obs_time.replace(tzinfo=timezone.utc)
 
         best: Dict[str, FastReading] = {}
         for reading in all_readings:
